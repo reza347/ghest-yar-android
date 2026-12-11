@@ -152,6 +152,6 @@
       if (draft && draft.paid) advance.value=persian(draft.paid.replace(/\B(?=(\d{3})+(?!\d))/g,','));
       if (draft && draft.months >= 1 && draft.months <= 14) months.value=String(draft.months);
       if (draft && draft.rate) setRate(draft.rate);
-    } else {months.value='6';setRate(5);}
+    } else {price.value='۱۰۰,۰۰۰,۰۰۰';advance.value='۴۰,۰۰۰,۰۰۰';months.value='6';setRate(5);}
   } catch(e) {months.value='6';setRate(5);}
 })();
