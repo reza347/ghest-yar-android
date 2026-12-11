@@ -20,11 +20,11 @@ public final class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(2, 15, 42));
-        getWindow().setNavigationBarColor(Color.rgb(2, 15, 42));
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        getWindow().setStatusBarColor(Color.rgb(18, 52, 91));
+        getWindow().setNavigationBarColor(Color.rgb(245, 248, 253));
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(2, 15, 42));
+        web.setBackgroundColor(Color.rgb(245, 248, 253));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
@@ -46,7 +46,7 @@ public final class MainActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface public void share(String text) {
             runOnUiThread(() -> {
-                Intent intent=new Intent(Intent.ACTION_SEND);
+                Intent intent = new Intent(Intent.ACTION_SEND);
                 intent.setType("text/plain");
                 intent.putExtra(Intent.EXTRA_TEXT, text);
                 startActivity(Intent.createChooser(intent,"اشتراک‌گذاری گزارش اقساط"));
@@ -58,14 +58,14 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void hideKeyboard() {
             runOnUiThread(() -> {
                 InputMethodManager imm=(InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm!=null) imm.hideSoftInputFromWindow(web.getWindowToken(),0);
+                if(imm!=null) imm.hideSoftInputFromWindow(web.getWindowToken(),0);
             });
         }
     }
     @Override public void onBackPressed() {
         web.evaluateJavascript("window.__goBack && window.__goBack()", value -> {
-            if (!"true".equals(value)) super.onBackPressed();
+            if(!"true".equals(value)) super.onBackPressed();
         });
     }
-    @Override public void onDestroy() { if (web!=null) web.destroy();super.onDestroy(); }
+    @Override public void onDestroy() {if(web!=null)web.destroy();super.onDestroy();}
 }

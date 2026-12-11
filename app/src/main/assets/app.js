@@ -1,157 +1,108 @@
-(function () {
+(function(){
   'use strict';
-  var price = document.getElementById('price');
-  var advance = document.getElementById('advance');
-  var months = document.getElementById('months');
-  var rate = 5, result = null, toastTimer = null;
-  var fa = '۰۱۲۳۴۵۶۷۸۹';
-  function persian(value) { return String(value).replace(/[0-9]/g,function (v) { return fa[Number(v)]; }); }
-  function latin(value) {
-    return String(value).replace(/[۰-۹]/g,function(v) { return String(fa.indexOf(v)); })
-      .replace(/[٠-٩]/g,function(v) { return String(v.charCodeAt(0)-1632); });
+  var fa='۰۱۲۳۴۵۶۷۸۹', price=document.getElementById('price'), advance=document.getElementById('advance');
+  var months=document.getElementById('months'), rates=document.querySelectorAll('.rate-pill');
+  var selectedRate=null, result=null, timer=null;
+  var results=document.getElementById('results'), error=document.getElementById('form-message');
+  function toLatin(s){return String(s).replace(/[۰-۹]/g,function(c){return String(fa.indexOf(c));}).replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);});}
+  function digits(s){return toLatin(s).replace(/\D/g,'');}
+  function toFa(s){return String(s).replace(/[0-9]/g,function(c){return fa[Number(c)];});}
+  function format(s){return toFa(String(s).replace(/\B(?=(\d{3})+(?!\d))/g,'٬'));}
+  function money(n){return Number.isFinite(n)?format(Math.round(n)):'—';}
+  function err(s){error.textContent=s;error.classList.toggle('visible',!!s);}
+  function notify(s){
+    if(window.Android&&window.Android.toast){window.Android.toast(s);return;}
+    var el=document.getElementById('toast');el.textContent=s;el.classList.add('show');
+    if(timer)clearTimeout(timer);timer=setTimeout(function(){el.classList.remove('show');},2100);
   }
-  function clean(value) { return latin(value).replace(/[^0-9]/g,''); }
-  function number(value) {
-    if (!isFinite(value)) return '—';
-    return persian(String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g,','));
-  }
-  function decimal(value) { return persian(Number(value).toFixed(1)).replace('.', '٫'); }
-  function notify(message) {
-    if (window.Android && window.Android.toast) { window.Android.toast(message); return; }
-    var t = document.getElementById('toast');
-    t.textContent = message; t.classList.add('visible');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('visible'); },2300);
-  }
-  function formatInput(field) {
-    var before = field.value, index = field.selectionStart || 0;
-    var digitCount = clean(before.substring(0,index)).length;
-    var num = clean(before);
-    var formatted = num.length ? persian(num.replace(/\B(?=(\d{3})+(?!\d))/g,',')) : '';
-    if (field.value !== formatted) {
-      field.value = formatted;
-      var pos = 0, digitSeen = 0;
-      while (pos < formatted.length && digitSeen < digitCount) {
-        if (/[۰-۹0-9]/.test(formatted.charAt(pos))) digitSeen++;
-        pos++;
-      }
-      field.setSelectionRange(pos,pos);
+  function formatField(el){
+    var count=digits(el.value.slice(0,el.selectionStart||0)).length;
+    var raw=digits(el.value);
+    var value=raw?format(raw):'';
+    if(value!==el.value){
+      el.value=value;
+      var pos=0,n=0;
+      while(pos<value.length&&n<count){if(/[۰-۹]/.test(value.charAt(pos)))n++;pos++;}
+      el.setSelectionRange(pos,pos);
     }
   }
-  [price,advance].forEach(function (field) {
-    field.addEventListener('input',function () { formatInput(field); });
-    field.addEventListener('focus',function () { field.select(); });
+  [price,advance].forEach(function(field){
+    field.value='';
+    field.addEventListener('input',function(){formatField(field);err('');invalidate();});
   });
-  for (var m = 1; m <= 14; m++) {
-    var o = document.createElement('option');
-    o.value = String(m); o.textContent = persian(m) + ' ماه'; months.appendChild(o);
+  var placeholder=months.querySelector('option');
+  for(var i=1;i<=14;i++){
+    var option=document.createElement('option');option.value=String(i);option.textContent=toFa(i)+' ماه';
+    months.appendChild(option);
   }
-  function setRate(value) {
-    rate = Math.max(4,Math.min(6,Math.round(Number(value)*2)/2));
-    document.getElementById('rate-display').textContent = decimal(rate) + '٪';
-    [].forEach.call(document.querySelectorAll('.rate-pill'),function(p){
-      var active = Number(p.getAttribute('data-rate')) === rate;
-      p.classList.toggle('selected',active);
-      var tick = p.querySelector('.rate-tick');
-      if (active && !tick) {
-        var i = document.createElement('span'); i.className = 'rate-tick';
-        i.textContent = '✓'; p.insertBefore(i,p.firstChild);
-      } else if (!active && tick) tick.remove();
+  months.value='';
+  function chooseRate(value){
+    selectedRate=value;
+    Array.prototype.forEach.call(rates,function(b){
+      var active=Number(b.dataset.rate)===value;
+      b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));
     });
+    err('');invalidate();
   }
-  [].forEach.call(document.querySelectorAll('.rate-pill'),function (pill) {
-    pill.addEventListener('click',function () { setRate(pill.getAttribute('data-rate')); });
+  Array.prototype.forEach.call(rates,function(b){b.addEventListener('click',function(){chooseRate(Number(b.dataset.rate));});});
+  function invalidate(){
+    if(!results.hidden){results.hidden=true;document.getElementById('share').disabled=true;document.getElementById('save').disabled=true;result=null;}
+  }
+  months.addEventListener('change',function(){err('');invalidate();});
+  function validate(){
+    if(!digits(price.value)){err('قیمت نقدی کالا را وارد کنید.');return null;}
+    if(!digits(advance.value)){err('مبلغ پیش‌پرداخت را وارد کنید؛ برای بدون پیش‌پرداخت، صفر بزنید.');return null;}
+    if(selectedRate===null){err('درصد سود ماهانه را انتخاب کنید.');return null;}
+    if(!months.value){err('تعداد ماه‌های اقساط را انتخاب کنید.');return null;}
+    var cash=Number(digits(price.value)),paid=Number(digits(advance.value)),n=Number(months.value);
+    if(!Number.isSafeInteger(cash)||!Number.isSafeInteger(paid)||cash<=0||paid>cash||n<1||n>14){err('مبالغ معتبر وارد کنید؛ پیش‌پرداخت نباید از قیمت بیشتر باشد.');return null;}
+    var remain=cash-paid,monthlyProfit=remain*selectedRate/100,totalProfit=monthlyProfit*n;
+    var installmentSum=remain+totalProfit, installment=Math.round(installmentSum/n), grand=paid+installmentSum;
+    if(!Number.isSafeInteger(Math.round(grand))){err('مبلغ واردشده بیش از حد مجاز است.');return null;}
+    return {cash:cash,paid:paid,rate:selectedRate,months:n,remain:remain,monthlyProfit:monthlyProfit,totalProfit:totalProfit,installmentSum:installmentSum,installment:installment,grand:grand};
+  }
+  function put(id,n){document.getElementById(id).textContent=money(n);}
+  document.getElementById('installment-form').addEventListener('submit',function(evt){
+    evt.preventDefault();
+    var r=validate();if(!r)return;
+    result=r;err('');
+    put('r-balance',r.remain);put('r-installment',r.installment);
+    put('r-month-profit',r.monthlyProfit);put('r-total-profit',r.totalProfit);
+    put('r-installment-sum',r.installmentSum);put('r-grand-total',r.grand);
+    if(window.Android&&window.Android.hideKeyboard)window.Android.hideKeyboard();
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    results.hidden=false;document.getElementById('share').disabled=false;document.getElementById('save').disabled=false;
   });
-  document.getElementById('plus-rate').addEventListener('click',function(){setRate(rate+.5);});
-  document.getElementById('minus-rate').addEventListener('click',function(){setRate(rate-.5);});
-  function readForm() {
-    var cashText=clean(price.value), advanceText=clean(advance.value);
-    if (!cashText || !advanceText) {notify('لطفاً قیمت و پیش‌پرداخت را وارد کنید');return null;}
-    var cash=Number(cashText), paid=Number(advanceText), m=Number(months.value);
-    if (!Number.isSafeInteger(cash) || !Number.isSafeInteger(paid) || cash < 0 || paid < 0 || paid > cash) {
-      notify('پیش‌پرداخت نباید از قیمت کالا بیشتر باشد');return null;
-    }
-    var balance=cash-paid;
-    var monthProfit=Math.round(balance * (rate*10) / 1000);
-    var profitTotal=Math.round(balance * (rate*10) * m / 1000);
-    var installmentTotal=balance+profitTotal;
-    var installment=Math.round(installmentTotal/m);
-    var grand=cash+profitTotal;
-    return {cash:cash,paid:paid,rate:rate,months:m,balance:balance,monthProfit:monthProfit,
-      profitTotal:profitTotal,installmentTotal:installmentTotal,installment:installment,grand:grand};
-  }
-  function setText(id,value){document.getElementById(id).textContent=value;}
-  function showResult(r) {
-    setText('sum-price',number(r.cash));setText('sum-advance',number(r.paid));
-    setText('sum-remain',number(r.balance));setText('sum-rate',decimal(r.rate)+'٪');
-    setText('sum-months',persian(r.months)+' ماه');
-    setText('res-installment',number(r.installment));
-    setText('res-monthprofit',number(r.monthProfit));setText('res-totalprofit',number(r.profitTotal));
-    setText('res-sum',number(r.installmentTotal));setText('res-overall',number(r.grand));
-    price.blur();advance.blur();
-    if (window.Android && window.Android.hideKeyboard) window.Android.hideKeyboard();
-    document.getElementById('entry-screen').classList.remove('show');
-    document.getElementById('result-screen').classList.add('show');
-  }
-  document.getElementById('calculate').addEventListener('click',function () {
-    var r=readForm();if (!r) return;result=r;showResult(r);
-  });
-  function goBack() {
-    if (document.getElementById('result-screen').classList.contains('show')) {
-      document.getElementById('result-screen').classList.remove('show');
-      document.getElementById('entry-screen').classList.add('show');
-      return true;
-    }
-    return false;
-  }
-  window.__goBack=goBack;
-  document.getElementById('back').addEventListener('click',goBack);
-  function persistDraft() {
-    try {localStorage.setItem('ghestyar-draft',JSON.stringify({
-      cash:clean(price.value),paid:clean(advance.value),rate:rate,months:months.value
-    }));return true;} catch (err) {return false;}
-  }
-  document.getElementById('save-draft').addEventListener('click',function(){
-    notify(persistDraft()?'پیش‌نویس ذخیره شد':'ذخیره‌سازی در دسترس نیست');
-  });
-  document.getElementById('reset').addEventListener('click',function () {
-    price.value='';advance.value='';months.value='6';setRate(5);
-    result=null;try {localStorage.removeItem('ghestyar-draft');}catch(e){}
-    notify('اطلاعات پاک شد');
-  });
-  function reportText(r) {
+  function report(r){
     return 'گزارش محاسبه اقساط\n'
-      + 'قیمت نقدی کالا: '+number(r.cash)+' تومان\n'
-      + 'پیش‌پرداخت: '+number(r.paid)+' تومان\n'
-      + 'مانده بدهی: '+number(r.balance)+' تومان\n'
-      + 'سود ماهانه: '+decimal(r.rate)+'٪\n'
-      + 'تعداد اقساط: '+persian(r.months)+' ماه\n'
-      + 'مبلغ هر قسط: '+number(r.installment)+' تومان\n'
-      + 'مبلغ سود ماهیانه: '+number(r.monthProfit)+' تومان\n'
-      + 'میزان سود کلی: '+number(r.profitTotal)+' تومان\n'
-      + 'جمع مبلغ اقساط: '+number(r.installmentTotal)+' تومان\n'
-      + 'جمع کل پرداختی: '+number(r.grand)+' تومان';
+      +'قیمت نقدی کالا: '+money(r.cash)+' تومان\n'
+      +'پیش‌پرداخت: '+money(r.paid)+' تومان\n'
+      +'مانده بدهی: '+money(r.remain)+' تومان\n'
+      +'درصد سود ماهانه: '+toFa(r.rate).replace('.','٫')+'٪\n'
+      +'تعداد ماه‌های اقساط: '+toFa(r.months)+' ماه\n'
+      +'مبلغ هر قسط: '+money(r.installment)+' تومان\n'
+      +'مبلغ سود ماهیانه: '+money(r.monthlyProfit)+' تومان\n'
+      +'میزان سود کلی: '+money(r.totalProfit)+' تومان\n'
+      +'جمع مبلغ اقساط: '+money(r.installmentSum)+' تومان\n'
+      +'جمع کل پرداختی: '+money(r.grand)+' تومان';
   }
-  document.getElementById('save-result').addEventListener('click',function () {
-    if (!result) return;
-    try {
-      localStorage.setItem('ghestyar-last-result',JSON.stringify(result));
-      notify('نتیجه روی گوشی ذخیره شد');
-    }catch(e){notify('ذخیره‌سازی در دسترس نیست');}
+  document.getElementById('share').addEventListener('click',function(){
+    if(!result)return;
+    if(window.Android&&window.Android.share)window.Android.share(report(result));
+    else if(navigator.share)navigator.share({text:report(result)}).catch(function(){});
+    else notify('اشتراک‌گذاری در دسترس نیست.');
   });
-  document.getElementById('share-result').addEventListener('click',function () {
-    if (!result) return;
-    if (window.Android && window.Android.share) window.Android.share(reportText(result));
-    else notify('اشتراک‌گذاری در این دستگاه در دسترس نیست');
+  document.getElementById('save').addEventListener('click',function(){
+    if(!result)return;
+    try{localStorage.setItem('ghestyar-last-result',JSON.stringify(result));notify('نتیجه روی گوشی ذخیره شد.');}
+    catch(e){notify('ذخیره نتیجه ممکن نیست.');}
   });
-  try {
-    var old=localStorage.getItem('ghestyar-draft');
-    if (old) {
-      var draft=JSON.parse(old);
-      if (draft && draft.cash) price.value=persian(draft.cash.replace(/\B(?=(\d{3})+(?!\d))/g,','));
-      if (draft && draft.paid) advance.value=persian(draft.paid.replace(/\B(?=(\d{3})+(?!\d))/g,','));
-      if (draft && draft.months >= 1 && draft.months <= 14) months.value=String(draft.months);
-      if (draft && draft.rate) setRate(draft.rate);
-    } else {price.value='۱۰۰,۰۰۰,۰۰۰';advance.value='۴۰,۰۰۰,۰۰۰';months.value='6';setRate(5);}
-  } catch(e) {months.value='6';setRate(5);}
+  document.getElementById('reset').addEventListener('click',function(){
+    price.value='';advance.value='';months.value='';selectedRate=null;
+    Array.prototype.forEach.call(rates,function(b){b.classList.remove('selected');b.setAttribute('aria-pressed','false');});
+    results.hidden=true;result=null;err('');
+    document.getElementById('save').disabled=true;document.getElementById('share').disabled=true;
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    if(window.Android&&window.Android.hideKeyboard)window.Android.hideKeyboard();
+  });
 })();
