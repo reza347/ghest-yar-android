@@ -48,8 +48,11 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(NAVY);
         getWindow().setNavigationBarColor(NAVY);
         getWindow().getDecorView().setSystemUiVisibility(0);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
         getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         persian.setMaximumFractionDigits(0);
+        persian.setMinimumFractionDigits(0);
+        persian.setGroupingUsed(true);
         persian.setRoundingMode(RoundingMode.HALF_UP);
         build();
         SharedPreferences p = getPreferences(MODE_PRIVATE);
@@ -98,162 +101,172 @@ public class MainActivity extends Activity {
         t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
         return t;
     }
+
     private void build() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(BACK);
+        // All calculator information is visible on one screen without a scrolling container.
         LinearLayout page = vertical();
-        page.setPadding(dp(18), dp(20), dp(18), dp(24));
-        scroll.addView(page);
-        setContentView(scroll);
+        page.setBackgroundColor(BACK);
+        page.setPadding(dp(11), dp(6), dp(11), dp(8));
+        setContentView(page);
 
         LinearLayout header = horizontal();
-        TextView icon = text("◈", 29, Color.WHITE, true);
+        TextView icon = text("◈", 23, Color.WHITE, true);
         icon.setGravity(Gravity.CENTER);
-        icon.setBackground(bg(BLUE, 16));
-        header.addView(icon, lp(54, 54));
+        icon.setBackground(bg(BLUE, 11));
+        header.addView(icon, lp(38, 38));
         LinearLayout heading = vertical();
-        heading.setPadding(dp(12), 0, 0, 0);
-        heading.addView(text("قسط‌یار", 26, NAVY, true));
-        heading.addView(text("محاسبه هوشمند فروش اقساطی", 12, MUTED, false));
+        heading.setPadding(dp(8), 0, 0, 0);
+        heading.addView(text("قسط‌یار", 20, NAVY, true));
+        heading.addView(text("محاسبه هوشمند فروش اقساطی", 10, MUTED, false));
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
-        page.addView(header, lp(-1, 66));
+        page.addView(header, lp(-1, 44));
 
         LinearLayout entryCard = vertical();
-        entryCard.setPadding(dp(16), dp(17), dp(16), dp(16));
-        entryCard.setBackground(bg(Color.WHITE, 20));
-        entryCard.setElevation(dp(3));
+        entryCard.setPadding(dp(11), dp(7), dp(11), dp(9));
+        entryCard.setBackground(bg(Color.WHITE, 14));
+        entryCard.setElevation(dp(2));
         LinearLayout.LayoutParams cardLp = lp(-1, -2);
-        cardLp.topMargin = dp(16);
+        cardLp.topMargin = dp(7);
         page.addView(entryCard, cardLp);
-        entryCard.addView(text("اطلاعات خرید", 18, NAVY, true));
-        TextView hint = text("مبلغ‌ها را به تومان وارد کنید", 12, MUTED, false);
-        LinearLayout.LayoutParams hintLp = lp(-1, 28);
-        hintLp.bottomMargin = dp(8);
-        entryCard.addView(hint, hintLp);
+        entryCard.addView(text("اطلاعات خرید  ·  تومان", 13, NAVY, true), lp(-1, 24));
 
-        price = addInput(entryCard, "قیمت نقدی کالا (تومان)");
-        advance = addInput(entryCard, "مبلغ پیش‌پرداخت (تومان)");
+        LinearLayout amountRow = horizontal();
+        LinearLayout priceColumn = vertical();
+        LinearLayout advanceColumn = vertical();
+        price = addCompactInput(priceColumn, "قیمت نقدی کالا");
+        advance = addCompactInput(advanceColumn, "پیش‌پرداخت");
+        LinearLayout.LayoutParams colA = new LinearLayout.LayoutParams(0, -2, 1f);
+        colA.setMargins(dp(3), 0, dp(3), 0);
+        LinearLayout.LayoutParams colB = new LinearLayout.LayoutParams(0, -2, 1f);
+        colB.setMargins(dp(3), 0, dp(3), 0);
+        amountRow.addView(priceColumn, colA);
+        amountRow.addView(advanceColumn, colB);
+        entryCard.addView(amountRow, lp(-1, -2));
 
-        TextView rateTitle = text("درصد سود ماهانه", 14, NAVY, true);
-        LinearLayout.LayoutParams rateTitleLp = lp(-1, 35);
-        rateTitleLp.topMargin = dp(8);
+        TextView rateTitle = text("درصد سود ماهانه", 12, NAVY, true);
+        LinearLayout.LayoutParams rateTitleLp = lp(-1, 22);
+        rateTitleLp.topMargin = dp(5);
         entryCard.addView(rateTitle, rateTitleLp);
         LinearLayout rateRow = horizontal();
-        for (int i=0; i<rates.length; i++) {
+        for (int i = 0; i < rates.length; i++) {
             final int index = i;
             Button b = new Button(this);
             b.setAllCaps(false);
-            b.setTextSize(12);
+            b.setTextSize(11);
             b.setMinHeight(0);
             b.setMinimumHeight(0);
             b.setMinWidth(0);
             b.setMinimumWidth(0);
-            b.setPadding(0,0,0,0);
+            b.setPadding(0, 0, 0, 0);
             b.setText(percent(rates[i]) + "٪");
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(36), 1f);
             p.setMargins(dp(2), 0, dp(2), 0);
             rateRow.addView(b, p);
             rateButtons[i] = b;
             b.setOnClickListener(v -> { rateIndex = index; updateRates(); calculate(); });
         }
-        entryCard.addView(rateRow, lp(-1, 46));
+        entryCard.addView(rateRow, lp(-1, 36));
         updateRates();
 
-        TextView monthTitle = text("تعداد اقساط", 14, NAVY, true);
-        LinearLayout.LayoutParams monthTitleLp = lp(-1, 35);
-        monthTitleLp.topMargin = dp(10);
-        entryCard.addView(monthTitle, monthTitleLp);
+        LinearLayout monthRow = horizontal();
+        LinearLayout.LayoutParams monthRowLp = lp(-1, 39);
+        monthRowLp.topMargin = dp(5);
+        entryCard.addView(monthRow, monthRowLp);
+        TextView monthTitle = text("تعداد اقساط", 12, NAVY, true);
+        monthRow.addView(monthTitle, new LinearLayout.LayoutParams(0, -1, 1f));
         months = new Spinner(this);
         String[] choices = new String[14];
-        for (int i=0;i<14;i++) choices[i] = digits(i + 1) + " ماه";
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, choices);
+        for (int i = 0; i < 14; i++) choices[i] = digits(i + 1) + " ماه";
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, choices);
         months.setAdapter(ad);
-        months.setBackground(bordered(BACK, Color.rgb(226, 234, 245), 12));
-        months.setPadding(dp(12), 0, dp(12), 0);
-        entryCard.addView(months, lp(-1, 51));
+        months.setBackground(bordered(BACK, Color.rgb(226, 234, 245), 10));
+        months.setPadding(dp(9), 0, dp(9), 0);
+        monthRow.addView(months, new LinearLayout.LayoutParams(0, dp(35), 1f));
 
-        errorText = text("", 12, Color.rgb(184, 42, 59), false);
+        errorText = text("", 11, Color.rgb(184, 42, 59), false);
         errorText.setGravity(Gravity.CENTER);
-        entryCard.addView(errorText, lp(-1, 30));
+        errorText.setVisibility(View.GONE);
+        entryCard.addView(errorText, lp(-1, -2));
 
         LinearLayout report = vertical();
-        report.setPadding(dp(18), dp(18), dp(18), dp(18));
-        GradientDrawable dark = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+        report.setPadding(dp(12), dp(8), dp(12), dp(9));
+        GradientDrawable dark = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
                 new int[] { Color.rgb(17, 50, 92), NAVY });
-        dark.setCornerRadius(dp(20));
+        dark.setCornerRadius(dp(14));
         report.setBackground(dark);
-        report.setElevation(dp(4));
+        report.setElevation(dp(2));
         LinearLayout.LayoutParams repLp = lp(-1, -2);
-        repLp.topMargin = dp(18);
+        repLp.topMargin = dp(8);
         page.addView(report, repLp);
-        TextView reportTitle = text("◈  نتیجه محاسبه", 18, Color.WHITE, true);
-        report.addView(reportTitle, lp(-1, 35));
-        TextView payCaption = text("مبلغ هر قسط", 14, Color.rgb(186, 210, 237), false);
-        payCaption.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams payLp = lp(-1, 30);
-        payLp.topMargin = dp(10);
-        report.addView(payCaption, payLp);
-        installmentText = text("—", 28, Color.WHITE, true);
-        installmentText.setGravity(Gravity.CENTER);
-        report.addView(installmentText, lp(-1, 50));
+        report.addView(text("نتیجه محاسبه", 14, Color.WHITE, true), lp(-1, 24));
+
+        LinearLayout headline = horizontal();
+        headline.addView(text("مبلغ هر قسط", 12, Color.rgb(186, 210, 237), false),
+                new LinearLayout.LayoutParams(0, -1, 1f));
+        installmentText = text("—", 21, Color.WHITE, true);
+        installmentText.setSingleLine(true);
+        installmentText.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            installmentText.setAutoSizeTextTypeUniformWithConfiguration(15, 21, 1,
+                    android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
+        headline.addView(installmentText, new LinearLayout.LayoutParams(0, -1, 2f));
+        report.addView(headline, lp(-1, 47));
 
         View divider = new View(this);
         divider.setBackgroundColor(Color.rgb(65, 89, 127));
         LinearLayout.LayoutParams dividerLp = lp(-1, 1);
-        dividerLp.topMargin = dp(14);
-        dividerLp.bottomMargin = dp(12);
+        dividerLp.bottomMargin = dp(5);
         report.addView(divider, dividerLp);
+
         balanceText = addResultRow(report, "مانده پس از پیش‌پرداخت");
-        monthlyProfitText = addResultRow(report, "مبلغ سود ماهانه");
-        totalProfitText = addResultRow(report, "میزان سود کل");
-        totalInstallmentsText = addResultRow(report, "مجموع مبلغ اقساط");
-        overallText = addResultRow(report, "جمع کل پرداختی مشتری");
-        TextView rounding = text("مبلغ هر قسط به نزدیک‌ترین تومان گرد می‌شود.", 10,
-                Color.rgb(165, 187, 213), false);
-        rounding.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams roundingLp = lp(-1, 30);
-        roundingLp.topMargin = dp(12);
-        report.addView(rounding, roundingLp);
+        monthlyProfitText = addResultRow(report, "سود ماهانه");
+        totalProfitText = addResultRow(report, "سود کل");
+        totalInstallmentsText = addResultRow(report, "مجموع اقساط");
+        overallText = addResultRow(report, "جمع کل پرداختی");
 
         LinearLayout actions = horizontal();
         Button save = action("ذخیره نتیجه", BLUE);
         Button share = action("اشتراک‌گذاری", Color.rgb(18, 126, 118));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0, dp(51), 1f);
-        ap.setMargins(dp(4), 0, dp(4), 0);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        ap.setMargins(dp(2), 0, dp(2), 0);
         actions.addView(save, ap);
-        LinearLayout.LayoutParams ap2 = new LinearLayout.LayoutParams(0, dp(51), 1f);
-        ap2.setMargins(dp(4), 0, dp(4), 0);
+        LinearLayout.LayoutParams ap2 = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        ap2.setMargins(dp(2), 0, dp(2), 0);
         actions.addView(share, ap2);
-        LinearLayout.LayoutParams actionsLp = lp(-1, 51);
-        actionsLp.topMargin = dp(16);
+        LinearLayout.LayoutParams actionsLp = lp(-1, 42);
+        actionsLp.topMargin = dp(8);
         page.addView(actions, actionsLp);
 
-        TextWatcher watcher = new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            public void onTextChanged(CharSequence s, int start, int before, int count) { calculate(); }
-            public void afterTextChanged(Editable s) {}
-        };
-        price.addTextChangedListener(watcher);
-        advance.addTextChangedListener(watcher);
+        attachAmountFormatting(price);
+        attachAmountFormatting(advance);
         months.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> p, View v, int position, long id) { calculate(); }
             public void onNothingSelected(AdapterView<?> p) {}
         });
         save.setOnClickListener(v -> {
-            if (result == null) { Toast.makeText(this, "ابتدا مقادیر معتبر وارد کنید", Toast.LENGTH_SHORT).show(); return; }
+            if (result == null) {
+                Toast.makeText(this, "ابتدا مقادیر معتبر وارد کنید", Toast.LENGTH_SHORT).show();
+                return;
+            }
             getPreferences(MODE_PRIVATE).edit()
                     .putString("price", price.getText().toString())
                     .putString("advance", advance.getText().toString())
-                    .putInt("rate", rateIndex).putInt("months", months.getSelectedItemPosition() + 1).apply();
+                    .putInt("rate", rateIndex)
+                    .putInt("months", months.getSelectedItemPosition() + 1).apply();
             Toast.makeText(this, "محاسبه ذخیره شد", Toast.LENGTH_SHORT).show();
         });
         share.setOnClickListener(v -> {
-            if (result == null) { Toast.makeText(this, "ابتدا مقادیر معتبر وارد کنید", Toast.LENGTH_SHORT).show(); return; }
+            if (result == null) {
+                Toast.makeText(this, "ابتدا مقادیر معتبر وارد کنید", Toast.LENGTH_SHORT).show();
+                return;
+            }
             String message = "گزارش قسط‌یار\n"
                     + "قیمت نقدی: " + money(parse(price.getText().toString())) + "\n"
                     + "پیش‌پرداخت: " + money(parse(advance.getText().toString())) + "\n"
-                    + "سود ماهانه: " + percent(rates[rateIndex]) + "٪\n"
+                    + "درصد سود ماهانه: " + percent(rates[rateIndex]) + "٪\n"
                     + "تعداد اقساط: " + digits(months.getSelectedItemPosition()+1) + " ماه\n"
                     + "سود ماهانه: " + money(result.monthlyProfit) + "\n"
                     + "سود کل: " + money(result.totalProfit) + "\n"
@@ -265,6 +278,66 @@ public class MainActivity extends Activity {
             startActivity(Intent.createChooser(intent, "اشتراک‌گذاری گزارش"));
         });
     }
+    private EditText addCompactInput(LinearLayout column, String label) {
+        column.addView(text(label, 11, NAVY, true), lp(-1, 22));
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setTextSize(16);
+        field.setTextColor(NAVY);
+        field.setGravity(Gravity.CENTER);
+        field.setSelectAllOnFocus(true);
+        field.setInputType(InputType.TYPE_CLASS_NUMBER);
+        field.setBackground(bordered(BACK, Color.rgb(226, 234, 245), 10));
+        field.setPadding(dp(4), 0, dp(4), 0);
+        column.addView(field, lp(-1, 41));
+        return field;
+    }
+    private void attachAmountFormatting(EditText field) {
+        field.addTextChangedListener(new TextWatcher() {
+            private boolean changing = false;
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable editable) {
+                if (changing) return;
+                String current = editable.toString();
+                int cursor = Math.max(0, field.getSelectionStart());
+                int digitsBefore = 0;
+                for (int i = 0; i < Math.min(cursor, current.length()); i++) {
+                    if (Character.isDigit(current.charAt(i))) digitsBefore++;
+                }
+                String number = stripGrouping(current);
+                String formatted = number;
+                if (!number.isEmpty()) {
+                    try { formatted = persian.format(new BigDecimal(number)); }
+                    catch (NumberFormatException ignored) {}
+                }
+                if (!current.equals(formatted)) {
+                    changing = true;
+                    field.setText(formatted);
+                    int target = 0, seen = 0;
+                    while (target < formatted.length() && seen < digitsBefore) {
+                        if (Character.isDigit(formatted.charAt(target))) seen++;
+                        target++;
+                    }
+                    field.setSelection(Math.min(formatted.length(), target));
+                    changing = false;
+                }
+                calculate();
+            }
+        });
+    }
+    private String stripGrouping(String raw) {
+        String s = raw.replace(",", "").replace("٬", "").replace(" ", "")
+                .replace("\u00A0", "").replace("\u200E", "").replace("\u200F", "");
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '۰' && c <= '۹') out.append((char) ('0' + c - '۰'));
+            else if (c >= '٠' && c <= '٩') out.append((char) ('0' + c - '٠'));
+            else if (c >= '0' && c <= '9') out.append(c);
+        }
+        return out.toString();
+    }
     private Button action(String label, int color) {
         Button b = new Button(this);
         b.setAllCaps(false);
@@ -274,30 +347,21 @@ public class MainActivity extends Activity {
         b.setBackground(bg(color, 13));
         return b;
     }
-    private EditText addInput(LinearLayout card, String label) {
-        TextView title = text(label, 14, NAVY, true);
-        card.addView(title, lp(-1, 32));
-        EditText field = new EditText(this);
-        field.setSingleLine(true);
-        field.setTextSize(18);
-        field.setTextColor(NAVY);
-        field.setGravity(Gravity.CENTER);
-        field.setSelectAllOnFocus(true);
-        field.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        field.setBackground(bordered(BACK, Color.rgb(226, 234, 245), 12));
-        LinearLayout.LayoutParams fp = lp(-1, 54);
-        fp.bottomMargin = dp(12);
-        card.addView(field, fp);
-        return field;
-    }
+
     private TextView addResultRow(LinearLayout report, String label) {
         LinearLayout row = horizontal();
-        TextView title = text(label, 13, Color.rgb(204, 222, 244), false);
-        row.addView(title, new LinearLayout.LayoutParams(0, dp(37), 1f));
-        TextView value = text("—", 14, Color.WHITE, true);
+        TextView title = text(label, 12, Color.rgb(204, 222, 244), false);
+        title.setSingleLine(true);
+        row.addView(title, new LinearLayout.LayoutParams(0, -1, 1f));
+        TextView value = text("—", 12, Color.WHITE, true);
+        value.setSingleLine(true);
         value.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
-        row.addView(value, new LinearLayout.LayoutParams(0, dp(37), 1f));
-        report.addView(row, lp(-1, 37));
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            value.setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1,
+                    android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
+        row.addView(value, new LinearLayout.LayoutParams(0, -1, 1.2f));
+        report.addView(row, lp(-1, 27));
         return value;
     }
     private void updateRates() {
@@ -335,6 +399,7 @@ public class MainActivity extends Activity {
                     parse(advance.getText().toString()), rates[rateIndex],
                     months.getSelectedItemPosition() + 1);
             errorText.setText("");
+            errorText.setVisibility(View.GONE);
             installmentText.setText(money(result.installment));
             balanceText.setText(money(result.balance));
             monthlyProfitText.setText(money(result.monthlyProfit));
@@ -343,7 +408,8 @@ public class MainActivity extends Activity {
             overallText.setText(money(result.overall));
         } catch (Exception e) {
             result = null;
-            errorText.setText("مبالغ معتبر وارد کنید؛ پیش‌پرداخت نباید بیشتر از قیمت باشد.");
+            errorText.setText("مبلغ‌ها نامعتبرند یا پیش‌پرداخت بیشتر از قیمت است.");
+            errorText.setVisibility(View.VISIBLE);
             installmentText.setText("—");
             balanceText.setText("—");
             monthlyProfitText.setText("—");
